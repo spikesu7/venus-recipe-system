@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金星食谱管理系统 - 在线演示版</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="/css/style.css" rel="stylesheet">
+
+    <style>
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+            color: white;
+        }
+
+        .toast-container {
+            z-index: 1060;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .demo-badge {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .progress {
+            height: 20px;
+        }
+
+        .table-responsive {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            margin: 20px auto;
+            max-width: 1400px;
+        }
+
+        .nav-tabs .nav-link {
+            border-radius: 10px 10px 0 0;
+            margin-right: 5px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            color: #495057;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: white;
+            border-bottom-color: white;
+            color: #007bff;
+        }
+
+        .table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .btn {
+            border-radius: 8px;
+        }
+
+        .form-control {
+            border-radius: 8px;
+        }
+
+        .card {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+        }
+
+        .dish-card {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .dish-card .fw-bold {
+            color: #495057;
+            font-size: 0.9rem;
+        }
+
+        .small.text-muted {
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Demo Badge -->
+    <div class="demo-badge">
+        <span class="badge bg-warning text-dark">
+            <i class="bi bi-eye"></i> 演示版本
+        </span>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <div class="mt-2" id="loadingMessage">加载中...</div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+    <!-- Main Container -->
+    <div class="main-container p-4">
+        <!-- Header -->
+        <header class="text-center mb-4">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="bi bi-egg-fried"></i> 金星食谱管理系统
+            </h1>
+            <p class="lead text-muted">5餐制营养食谱管理平台 - 在线演示版</p>
+            <div class="alert alert-info" role="alert">
+                <i class="bi bi-info-circle"></i>
+                这是演示版本，展示系统的主要功能。数据为模拟数据，仅用于演示目的。
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <section class="mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> 控制面板</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">选择园区：</label>
+                            <div id="campusCheckboxes">
+                                <!-- Campus checkboxes will be loaded here -->
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="startDate" class="form-label">开始日期：</label>
+                            <input type="date" class="form-control" id="startDate">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="endDate" class="form-label">结束日期：</label>
+                            <input type="date" class="form-control" id="endDate">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" id="generateBtn">
+                                <i class="bi bi-magic"></i> 生成食谱
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav>
+            <div class="nav nav-tabs" role="tablist">
+                <button class="nav-link active" id="grains-tab" data-bs-toggle="tab" type="button">
+                    <i class="bi bi-basket"></i> 杂粮统计
+                </button>
+                <button class="nav-link" id="fruits-tab" data-bs-toggle="tab" type="button">
+                    <i class="bi bi-apple"></i> 水果统计
+                </button>
+                <button class="nav-link" id="meat-tab" data-bs-toggle="tab" type="button">
+                    <i class="bi bi-egg"></i> 肉类统计
+                </button>
+                <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" type="button">
+                    <i class="bi bi-calendar3"></i> 食谱表
+                </button>
+                <button class="nav-link" id="manage-tab" data-bs-toggle="tab" type="button">
+                    <i class="bi bi-list-check"></i> 食谱管理
+                </button>
+            </div>
+        </nav>
+
+        <!-- Tab Contents -->
+        <main class="mt-4">
+            <!-- Grains Statistics -->
+            <div class="tab-content active" data-tab="grains-tab">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-basket"></i> 杂粮使用统计</h5>
+                        <button class="btn btn-sm btn-outline-light" id="refreshStatsBtn">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>食材名称</th>
+                                        <th>总用量</th>
+                                        <th>使用进度</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="grainsTableBody">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">请选择园区和日期范围</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fruits Statistics -->
+            <div class="tab-content" data-tab="fruits-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-apple"></i> 水果使用统计</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>水果名称</th>
+                                        <th>总用量</th>
+                                        <th>使用进度</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fruitsTableBody">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">请选择园区和日期范围</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meat Statistics -->
+            <div class="tab-content" data-tab="meat-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-egg"></i> 肉类及海鲜使用统计</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>食材名称</th>
+                                        <th>总用量</th>
+                                        <th>使用进度</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="meatTableBody">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">请选择园区和日期范围</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule -->
+            <div class="tab-content" data-tab="schedule-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-calendar3"></i> 周食谱表</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="scheduleContainer">
+                            <div class="text-center text-muted">
+                                <i class="bi bi-calendar3 display-1"></i>
+                                <p class="mt-3">请选择园区和日期范围查看食谱表</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recipe Management -->
+            <div class="tab-content" data-tab="manage-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-list-check"></i> 食谱管理</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>菜品名称</th>
+                                        <th>餐期</th>
+                                        <th>园区</th>
+                                        <th>日期</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recipesTableBody">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">正在加载食谱数据...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center mt-5 py-3 border-top">
+            <p class="text-muted mb-0">
+                <i class="bi bi-github"></i>
+                金星食谱管理系统 - 演示版本 |
+                基于 Node.js + Express + SQLite 构建
+            </p>
+            <small class="text-muted">
+                支持早餐、上午加餐、午餐、下午加餐、午点5餐制营养管理
+            </small>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/static-data.js"></script>
+    <script src="/js/main-static.js"></script>
+</body>
+</html>
